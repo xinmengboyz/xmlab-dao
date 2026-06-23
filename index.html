@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XMLAB — Automation for DAOs</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:       #0D0F12;
+    --surface:  #13161B;
+    --border:   #1E2228;
+    --border2:  #2A2F38;
+    --text:     #C8CDD6;
+    --dim:      #5A6170;
+    --amber:    #F5A623;
+    --amber-dim:#7A5110;
+    --green:    #3DD68C;
+    --white:    #F0F2F5;
+    --mono:     'IBM Plex Mono', monospace;
+    --sans:     'Inter', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,15,18,0.88);
+    backdrop-filter: blur(12px);
+  }
+  .nav-logo { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--white); letter-spacing: 0.06em; }
+  .nav-logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 12px; color: var(--dim); text-decoration: none; letter-spacing: 0.08em; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+
+  /* ── LANG TOGGLE ── */
+  .lang-toggle {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    border: 1px solid var(--border2);
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    border-radius: 0;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .lang-toggle .lang-opt {
+    padding: 6px 10px;
+    transition: background 0.15s, color 0.15s;
+    user-select: none;
+  }
+  .lang-toggle .lang-opt.active {
+    background: var(--amber);
+    color: var(--bg);
+  }
+  .lang-divider { width: 1px; background: var(--border2); }
+
+  .nav-cta { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--amber); text-decoration: none; border: 1px solid var(--amber-dim); padding: 8px 16px; letter-spacing: 0.08em; transition: background 0.2s, border-color 0.2s; }
+  .nav-cta:hover { background: rgba(245,166,35,0.1); border-color: var(--amber); }
+
+  /* ── HERO ── */
+  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 120px 40px 80px; max-width: 900px; margin: 0 auto; }
+  .hero-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 32px; }
+  .hero-eyebrow::before { content: '> '; }
+
+  .terminal { background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 720px; margin-bottom: 48px; overflow: hidden; }
+  .terminal-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--border); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #FF5F57; } .dot-y { background: #FFBD2E; } .dot-g { background: #28CA42; }
+  .terminal-title { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-left: 8px; letter-spacing: 0.04em; }
+  .terminal-body { padding: 24px 20px; font-family: var(--mono); font-size: 13px; line-height: 2; }
+  .t-prompt { color: var(--dim); } .t-cmd { color: var(--green); } .t-out { color: var(--text); } .t-amber { color: var(--amber); }
+  .t-cursor { display: inline-block; width: 8px; height: 14px; background: var(--amber); animation: blink 1s step-end infinite; vertical-align: text-bottom; margin-left: 2px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .hero-headline { font-family: var(--sans); font-size: clamp(28px, 4vw, 48px); font-weight: 300; color: var(--white); line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 20px; }
+  .hero-headline strong { font-weight: 600; color: var(--white); }
+  .hero-sub { font-size: 16px; color: var(--dim); max-width: 520px; line-height: 1.7; margin-bottom: 40px; }
+  .hero-actions { display: flex; gap: 16px; flex-wrap: wrap; }
+  .btn-primary { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.06em; color: var(--bg); background: var(--amber); padding: 12px 28px; text-decoration: none; transition: opacity 0.2s; display: inline-block; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; color: var(--text); border: 1px solid var(--border2); padding: 12px 28px; text-decoration: none; transition: border-color 0.2s; display: inline-block; }
+  .btn-secondary:hover { border-color: var(--text); }
+
+  /* ── TICKER ── */
+  .ticker-wrap { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; padding: 12px 0; background: var(--surface); }
+  .ticker-track { display: flex; gap: 48px; animation: ticker 28s linear infinite; width: max-content; }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  .ticker-item { font-family: var(--mono); font-size: 11px; color: var(--dim); letter-spacing: 0.1em; white-space: nowrap; }
+  .ticker-item span { color: var(--amber); margin-right: 8px; }
+
+  /* ── SECTION ── */
+  section { padding: 100px 40px; }
+  .container { max-width: 900px; margin: 0 auto; }
+  .section-label { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 40px; display: flex; align-items: center; gap: 12px; }
+  .section-label::after { content: ''; flex: 1; max-width: 120px; height: 1px; background: var(--amber-dim); }
+  .section-title { font-size: clamp(22px, 3vw, 36px); font-weight: 300; color: var(--white); letter-spacing: -0.02em; margin-bottom: 16px; line-height: 1.2; }
+  .section-title strong { font-weight: 600; }
+
+  /* ── SERVICES ── */
+  #services { border-top: 1px solid var(--border); }
+  .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 60px; }
+  .service-card { background: var(--bg); padding: 36px 32px; transition: background 0.2s; }
+  .service-card:hover { background: var(--surface); }
+  .service-tag { font-family: var(--mono); font-size: 10px; color: var(--amber); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 16px; }
+  .service-name { font-size: 17px; font-weight: 600; color: var(--white); margin-bottom: 12px; }
+  .service-desc { font-size: 13px; color: var(--dim); line-height: 1.65; margin-bottom: 20px; }
+  .service-stack { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-family: var(--mono); font-size: 10px; color: var(--dim); border: 1px solid var(--border2); padding: 3px 8px; letter-spacing: 0.06em; }
+
+  /* ── PROCESS ── */
+  #process { border-top: 1px solid var(--border); background: var(--surface); }
+  .process-steps { margin-top: 60px; display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); }
+  .step { display: grid; grid-template-columns: 80px 1fr; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+  .step:last-child { border-bottom: none; }
+  .step:hover { background: rgba(245,166,35,0.03); }
+  .step-num { font-family: var(--mono); font-size: 11px; color: var(--amber-dim); letter-spacing: 0.1em; padding: 28px 24px; border-right: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: center; }
+  .step-content { padding: 28px 32px; }
+  .step-title { font-size: 15px; font-weight: 600; color: var(--white); margin-bottom: 8px; }
+  .step-desc { font-size: 13px; color: var(--dim); line-height: 1.65; }
+
+  /* ── STACK ── */
+  #stack { border-top: 1px solid var(--border); }
+  .stack-grid { margin-top: 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); }
+  .stack-item { background: var(--bg); padding: 24px 20px; text-align: center; transition: background 0.2s; }
+  .stack-item:hover { background: var(--surface); }
+  .stack-icon { font-size: 22px; margin-bottom: 10px; }
+  .stack-name { font-family: var(--mono); font-size: 11px; color: var(--text); letter-spacing: 0.06em; }
+  .stack-role { font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+  /* ── PRICING ── */
+  #pricing { border-top: 1px solid var(--border); background: var(--surface); }
+  .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 60px; }
+  .pricing-card { background: var(--bg); padding: 36px 32px; position: relative; }
+  .pricing-card.featured { background: var(--surface); border: 1px solid var(--amber-dim); margin: -1px; }
+  .pricing-badge { font-family: var(--mono); font-size: 10px; color: var(--bg); background: var(--amber); padding: 2px 8px; letter-spacing: 0.1em; position: absolute; top: -1px; right: 24px; }
+  .pricing-tier { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 16px; }
+  .pricing-amount { font-size: 28px; font-weight: 600; color: var(--white); margin-bottom: 4px; font-family: var(--mono); }
+  .pricing-unit { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 24px; }
+  .pricing-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+  .pricing-features li { font-size: 13px; color: var(--dim); display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; }
+  .pricing-features li::before { content: '→'; color: var(--amber); font-family: var(--mono); font-size: 12px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── CONTACT ── */
+  #contact { border-top: 1px solid var(--border); }
+  .contact-block { margin-top: 60px; border: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+  .contact-left { padding: 48px 40px; border-right: 1px solid var(--border); }
+  .contact-headline { font-size: 22px; font-weight: 600; color: var(--white); margin-bottom: 16px; line-height: 1.3; }
+  .contact-sub { font-size: 13px; color: var(--dim); line-height: 1.65; margin-bottom: 32px; }
+  .contact-links { display: flex; flex-direction: column; gap: 12px; }
+  .contact-link { font-family: var(--mono); font-size: 12px; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 10px; transition: color 0.2s; }
+  .contact-link:hover { color: var(--amber); }
+  .contact-link-icon { color: var(--amber); width: 16px; text-align: center; }
+  .contact-right { padding: 48px 40px; background: var(--surface); }
+  .contact-form { display: flex; flex-direction: column; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .form-input, .form-select, .form-textarea { background: var(--bg); border: 1px solid var(--border2); color: var(--text); font-family: var(--sans); font-size: 13px; padding: 10px 14px; outline: none; transition: border-color 0.2s; width: 100%; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--amber-dim); }
+  .form-select { appearance: none; cursor: pointer; }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-submit { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: var(--bg); background: var(--amber); border: none; padding: 12px 24px; cursor: pointer; transition: opacity 0.2s; align-self: flex-start; }
+  .form-submit:hover { opacity: 0.85; }
+
+  /* ── FOOTER ── */
+  footer { border-top: 1px solid var(--border); padding: 32px 40px; display: flex; align-items: center; justify-content: space-between; }
+  .footer-logo { font-family: var(--mono); font-size: 13px; color: var(--dim); }
+  .footer-logo span { color: var(--amber); }
+  .footer-note { font-family: var(--mono); font-size: 11px; color: var(--dim); letter-spacing: 0.06em; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    nav { padding: 14px 20px; }
+    .nav-links { display: none; }
+    section { padding: 72px 20px; }
+    .hero { padding: 100px 20px 60px; }
+    .contact-block { grid-template-columns: 1fr; }
+    .contact-left { border-right: none; border-bottom: 1px solid var(--border); }
+    footer { flex-direction: column; gap: 12px; text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+    .t-cursor { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">XM<span>LAB</span></div>
+  <ul class="nav-links">
+    <li><a href="#services" data-i18n="nav.services">Services</a></li>
+    <li><a href="#process" data-i18n="nav.process">Process</a></li>
+    <li><a href="#stack" data-i18n="nav.stack">Stack</a></li>
+    <li><a href="#pricing" data-i18n="nav.pricing">Pricing</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="lang-toggle" id="langToggle">
+      <div class="lang-opt active" data-lang="en">EN</div>
+      <div class="lang-divider"></div>
+      <div class="lang-opt" data-lang="zh">中文</div>
+    </div>
+    <a href="#contact" class="nav-cta" data-i18n="nav.cta">Get in touch →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="container">
+    <p class="hero-eyebrow" data-i18n="hero.eyebrow">Automation infrastructure for DAOs</p>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span class="terminal-title">xmlab — pipeline executor</span>
+      </div>
+      <div class="terminal-body" id="terminal-output">
+        <div><span class="t-prompt">$ </span><span class="t-cmd" id="line1"></span></div>
+        <div id="output-lines"></div>
+      </div>
+    </div>
+
+    <h1 class="hero-headline" data-i18n="hero.headline"></h1>
+    <p class="hero-sub" data-i18n="hero.sub"></p>
+    <div class="hero-actions">
+      <a href="#services" class="btn-primary" data-i18n="hero.btn1">View services</a>
+      <a href="#contact" class="btn-secondary" data-i18n="hero.btn2">Discuss a project</a>
+    </div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="ticker-track">
+  </div>
+</div>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="container">
+    <div class="section-label" data-i18n="services.label">Services</div>
+    <h2 class="section-title" data-i18n="services.title"></h2>
+    <div class="services-grid" id="services-grid"></div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process">
+  <div class="container">
+    <div class="section-label" data-i18n="process.label">Process</div>
+    <h2 class="section-title" data-i18n="process.title"></h2>
+    <div class="process-steps" id="process-steps"></div>
+  </div>
+</section>
+
+<!-- STACK -->
+<section id="stack">
+  <div class="container">
+    <div class="section-label" data-i18n="stack.label">Stack</div>
+    <h2 class="section-title" data-i18n="stack.title"></h2>
+    <div class="stack-grid" id="stack-grid"></div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="container">
+    <div class="section-label" data-i18n="pricing.label">Pricing</div>
+    <h2 class="section-title" data-i18n="pricing.title"></h2>
+    <div class="pricing-grid" id="pricing-grid"></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="section-label" data-i18n="contact.label">Contact</div>
+    <div class="contact-block">
+      <div class="contact-left">
+        <h3 class="contact-headline" data-i18n="contact.headline"></h3>
+        <p class="contact-sub" data-i18n="contact.sub"></p>
+        <div class="contact-links">
+          <a href="https://t.me/xinmengboy" class="contact-link" target="_blank">
+            <span class="contact-link-icon">✈</span>Telegram: @xinmengboy
+          </a>
+          <a href="#" class="contact-link">
+            <span class="contact-link-icon">#</span>Discord: xinmengboy2020
+          </a>
+          <a href="mailto:xinmengboy2020@gmail.com" class="contact-link">
+            <span class="contact-link-icon">@</span>xinmengboy2020@gmail.com
+          </a>
+        </div>
+      </div>
+      <div class="contact-right">
+        <form class="contact-form" onsubmit="handleSubmit(event)">
+          <div class="form-group">
+            <label class="form-label" data-i18n="form.dao">Your DAO or project</label>
+            <input class="form-input" type="text" data-i18n-placeholder="form.dao_placeholder">
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="form.need">What do you need?</label>
+            <select class="form-select" id="service-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="form.desc">Brief description</label>
+            <textarea class="form-textarea" data-i18n-placeholder="form.desc_placeholder"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="form.budget">Budget range</label>
+            <select class="form-select" id="budget-select"></select>
+          </div>
+          <button type="submit" class="form-submit" id="submit-btn" data-i18n="form.submit">Send brief →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">XM<span>LAB</span> — <span data-i18n="footer.tagline">automation infrastructure</span></div>
+  <div class="footer-note">Powered by n8n · Claude API · Cloudflare · Arbitrum</div>
+</footer>
+
+<script>
+// ── i18n DATA ──────────────────────────────────────────────
+const i18n = {
+  en: {
+    'nav.services': 'Services',
+    'nav.process': 'Process',
+    'nav.stack': 'Stack',
+    'nav.pricing': 'Pricing',
+    'nav.cta': 'Get in touch →',
+    'hero.eyebrow': 'Automation infrastructure for DAOs',
+    'hero.headline': 'Your DAO has a treasury.<br><strong>What it lacks is execution.</strong>',
+    'hero.sub': 'XMLAB builds automation pipelines, governance bots, and content workflows so your contributors can focus on decisions — not operations.',
+    'hero.btn1': 'View services',
+    'hero.btn2': 'Discuss a project',
+    'services.label': 'Services',
+    'services.title': 'Built for DAOs that<br><strong>need things done</strong>',
+    'process.label': 'Process',
+    'process.title': 'From proposal to<br><strong>running pipeline</strong>',
+    'stack.label': 'Stack',
+    'stack.title': 'Tools with<br><strong>real production history</strong>',
+    'pricing.label': 'Pricing',
+    'pricing.title': 'Structured for<br><strong>bounties and grants</strong>',
+    'contact.label': 'Contact',
+    'contact.headline': "Let's build something your DAO will actually use.",
+    'contact.sub': "Describe the problem. I'll scope it within 24 hours and tell you if it can be automated — honestly, even if the answer is no.",
+    'form.dao': 'Your DAO or project',
+    'form.dao_placeholder': 'Arbitrum DAO / IndependentProject',
+    'form.need': 'What do you need?',
+    'form.desc': 'Brief description',
+    'form.desc_placeholder': 'Describe the workflow or problem in a few sentences…',
+    'form.budget': 'Budget range',
+    'form.submit': 'Send brief →',
+    'form.sent': 'Brief sent ✓',
+    'footer.tagline': 'automation infrastructure',
+  },
+  zh: {
+    'nav.services': '服务',
+    'nav.process': '流程',
+    'nav.stack': '技术栈',
+    'nav.pricing': '报价',
+    'nav.cta': '联系我们 →',
+    'hero.eyebrow': '为 DAO 构建的自动化基础设施',
+    'hero.headline': '你的 DAO 不缺国库资金，<br><strong>缺的是落地执行。</strong>',
+    'hero.sub': 'XMLAB 为 DAO 搭建自动化流水线、治理机器人和内容工作流，让贡献者专注于决策，而非日常运营。',
+    'hero.btn1': '查看服务',
+    'hero.btn2': '讨论项目',
+    'services.label': '服务',
+    'services.title': '专为<br><strong>需要执行力的 DAO</strong> 而建',
+    'process.label': '合作流程',
+    'process.title': '从提案到<br><strong>流水线上线</strong>',
+    'stack.label': '技术栈',
+    'stack.title': '每一项工具<br><strong>都有生产环境验证</strong>',
+    'pricing.label': '定价',
+    'pricing.title': '适配悬赏任务<br><strong>与 Grant 申请</strong>',
+    'contact.label': '联系我们',
+    'contact.headline': '来聊聊你们真正需要什么。',
+    'contact.sub': '描述问题，24小时内给出方案和报价——如果无法自动化，我也会直接告诉你。',
+    'form.dao': '你的 DAO 或项目名称',
+    'form.dao_placeholder': 'Arbitrum DAO / 独立项目',
+    'form.need': '需要哪类服务？',
+    'form.desc': '简要描述需求',
+    'form.desc_placeholder': '用几句话描述你希望自动化的工作流或问题……',
+    'form.budget': '预算范围',
+    'form.submit': '发送需求 →',
+    'form.sent': '已发送 ✓',
+    'footer.tagline': '自动化基础设施服务',
+  }
+};
+
+const services = {
+  en: [
+    { tag:'Governance', name:'Proposal Monitor Bot', desc:'Watches Snapshot and Tally for new proposals. Sends AI-summarized alerts to Discord and Telegram, with deadline reminders. Covers multi-DAO setups.', stack:['n8n','Snapshot API','Claude','Telegram'] },
+    { tag:'Data', name:'On-chain Intelligence Pipeline', desc:'Scrapes and structures on-chain activity, whale movements, and forum sentiment into weekly digestible reports. Delivered to your team\'s channel automatically.', stack:['Python','BeautifulSoup','Etherscan','n8n'] },
+    { tag:'Content', name:'AI Content Workflow', desc:'Turns DAO proposals, forum threads, and docs into Twitter threads, newsletters, and Discord announcements — at scale, on schedule, in your voice.', stack:['Claude API','Make','Airtable','Buffer'] },
+    { tag:'Tooling', name:'Lightweight DAO Dashboard', desc:'Single-file HTML dashboards deployable to IPFS or Cloudflare Pages in minutes. Treasury overview, proposal status, contributor leaderboards — no backend needed.', stack:['HTML/JS','CF Pages','IPFS','Subgraph'] },
+    { tag:'Ops', name:'Contributor Task Automation', desc:'Auto-posts bounties to Dework and Discord, tracks completion, and triggers payout reminders. Reduces coordination overhead for small core teams.', stack:['Dework API','n8n','Discord','Notion'] },
+    { tag:'Custom', name:'Bespoke Pipeline Build', desc:'Describe the workflow. If it can be automated, we build it. Scoped as a fixed-price bounty or short-term grant. Delivered with documentation and handover.', stack:['Scoped','Fixed price','Any stack'] },
+  ],
+  zh: [
+    { tag:'治理', name:'提案监控机器人', desc:'实时监控 Snapshot 和 Tally 的新提案，通过 Claude AI 自动生成摘要，推送至 Discord 和 Telegram，并在截止日期前发送提醒。支持多 DAO 同时监控。', stack:['n8n','Snapshot API','Claude','Telegram'] },
+    { tag:'数据', name:'链上情报流水线', desc:'自动采集链上活动、大户动向和社区论坛情绪，整理成每周可读报告，定时推送到你的团队频道，无需人工整理。', stack:['Python','BeautifulSoup','Etherscan','n8n'] },
+    { tag:'内容', name:'AI 内容生成工作流', desc:'将 DAO 提案、论坛帖子和文档自动转化为 Twitter 长推、Newsletter 和 Discord 公告——批量生产，按计划发布，保持你的语言风格。', stack:['Claude API','Make','Airtable','Buffer'] },
+    { tag:'工具', name:'轻量级 DAO 看板', desc:'单文件 HTML 看板，几分钟内可部署到 IPFS 或 Cloudflare Pages。展示国库概览、提案状态、贡献者排行——无需后端。', stack:['HTML/JS','CF Pages','IPFS','Subgraph'] },
+    { tag:'运营', name:'贡献者任务自动化', desc:'自动将悬赏任务发布至 Dework 和 Discord，追踪完成情况，触发付款提醒。为小型核心团队减少协调成本。', stack:['Dework API','n8n','Discord','Notion'] },
+    { tag:'定制', name:'定制流水线开发', desc:'描述你的工作流，能自动化的我们都能做。按固定价格悬赏或短期 Grant 方式合作，交付时附带文档和操作说明。', stack:['按需定制','固定报价','任意技术栈'] },
+  ]
+};
+
+const steps = {
+  en: [
+    { num:'01', title:'Scope in 24h', desc:'Send a brief via Discord or Telegram. You get a scoped spec and fixed price within 24 hours — no discovery retainers, no ambiguity.' },
+    { num:'02', title:'Build in public', desc:'Progress updates in your DAO\'s channel. You see the workflow taking shape before final delivery. Changes are scoped, not open-ended.' },
+    { num:'03', title:'Deliver with docs', desc:'Every delivery includes written documentation and a walkthrough. Your team can operate it without me present.' },
+    { num:'04', title:'Pay on-chain', desc:'USDC, ARB, OP, or ETH on Arbitrum or Optimism. Compatible with Gnosis Safe multisig. Invoicing available for grant applications.' },
+  ],
+  zh: [
+    { num:'01', title:'24小时内确认方案', desc:'通过 Discord 或 Telegram 发送需求简报，24小时内获得明确的方案范围和固定报价，没有模糊报价，没有预付勘探费。' },
+    { num:'02', title:'公开过程推进', desc:'在你的 DAO 频道同步进展，交付前你已能看到工作流雏形。需求变更按范围计价，不会无限扩大。' },
+    { num:'03', title:'带文档交付', desc:'每次交付附带书面文档和操作说明，你的团队无需我在场即可独立运行。' },
+    { num:'04', title:'链上收款', desc:'支持 USDC、ARB、OP 或 ETH，在 Arbitrum 或 Optimism 网络结算，兼容 Gnosis Safe 多签。Grant 申请可提供发票。' },
+  ]
+};
+
+const stackItems = [
+  { icon:'⚙️', name:'n8n', role_en:'Automation core', role_zh:'自动化核心' },
+  { icon:'🔗', name:'Make', role_en:'Workflow layer', role_zh:'工作流层' },
+  { icon:'🤖', name:'Claude API', role_en:'AI processing', role_zh:'AI 处理' },
+  { icon:'🐍', name:'Python', role_en:'Scraping / data', role_zh:'爬虫 / 数据' },
+  { icon:'📡', name:'Telegram Bot', role_en:'Notifications', role_zh:'消息推送' },
+  { icon:'🌐', name:'CF Pages', role_en:'Frontend deploy', role_zh:'前端部署' },
+  { icon:'🗄️', name:'Airtable', role_en:'Data layer', role_zh:'数据层' },
+  { icon:'📊', name:'Snapshot API', role_en:'Governance', role_zh:'治理接入' },
+];
+
+const pricing = {
+  en: [
+    { tier:'Bounty', amount:'$300–800', unit:'USDC · fixed scope', features:['Single automation workflow','Bot or notification setup','Delivered in 3–5 days','Written handover docs'], btnText:'Start a bounty', btnClass:'btn-secondary', href:'#contact' },
+    { tier:'Project', amount:'$1,500–4,000', unit:'USDC · grant-compatible', badge:'POPULAR', features:['Full pipeline build (multi-workflow)','Frontend dashboard included','AI integration layer','2-week delivery, staged milestones','Invoicing for Gitcoin / Questbook'], btnText:'Scope a project', btnClass:'btn-primary', href:'#contact' },
+    { tier:'Retainer', amount:'$600/mo', unit:'USDC · ongoing ops', features:['Pipeline maintenance & monitoring','Up to 2 new workflows/month','Priority response','Monthly ops report'], btnText:'Discuss retainer', btnClass:'btn-secondary', href:'#contact' },
+  ],
+  zh: [
+    { tier:'悬赏单', amount:'$300–800', unit:'USDC · 固定范围', features:['单一自动化工作流','机器人或通知系统搭建','3–5天内交付','书面操作文档'], btnText:'发起悬赏合作', btnClass:'btn-secondary', href:'#contact' },
+    { tier:'项目合作', amount:'$1,500–4,000', unit:'USDC · 支持 Grant 申请', badge:'最受欢迎', features:['完整流水线开发（多工作流）','含前端看板页面','AI 集成层','两周交付，里程碑结算','可提供 Gitcoin / Questbook 发票'], btnText:'发起项目合作', btnClass:'btn-primary', href:'#contact' },
+    { tier:'长期合作', amount:'$600/月', unit:'USDC · 持续运营', features:['流水线维护与监控','每月最多2个新工作流','优先响应','月度运营报告'], btnText:'咨询长期合作', btnClass:'btn-secondary', href:'#contact' },
+  ]
+};
+
+const formOptions = {
+  en: {
+    service: ['Select a service type…','Governance / proposal monitoring','On-chain data pipeline','AI content workflow','DAO dashboard','Contributor ops automation','Custom build'],
+    budget: ['Select range…','Under $500 (bounty)','$500–2,000 (small project)','$2,000–5,000 (project)','Monthly retainer','Applying for a grant'],
+  },
+  zh: {
+    service: ['选择服务类型…','治理 / 提案监控','链上数据流水线','AI 内容生成工作流','DAO 看板工具','贡献者运营自动化','定制开发'],
+    budget: ['选择预算范围…','$500以下（悬赏）','$500–2,000（小项目）','$2,000–5,000（项目）','长期合作（月付）','正在申请 Grant'],
+  }
+};
+
+const tickerItems = {
+  en: ['Governance monitoring','n8n automation','Discord / Telegram bots','On-chain data pipelines','AI content workflows','Snapshot integration','Bounties & grants accepted','USDC / ARB / OP payment'],
+  zh: ['治理提案监控','n8n 自动化流水线','Discord / Telegram 机器人','链上数据采集','AI 内容批量生成','Snapshot 接入','接受悬赏与 Grant','支持 USDC / ARB / OP 结算'],
+};
+
+// ── RENDER FUNCTIONS ──────────────────────────────────────
+let currentLang = 'en';
+
+function t(key) { return i18n[currentLang][key] || key; }
+
+function renderAll() {
+  // simple text nodes
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (val) el.innerHTML = val;
+  });
+  // placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    el.placeholder = t(key);
+  });
+
+  renderTicker();
+  renderServices();
+  renderProcess();
+  renderStack();
+  renderPricing();
+  renderFormSelects();
+}
+
+function renderTicker() {
+  const items = tickerItems[currentLang];
+  const doubled = [...items, ...items];
+  document.getElementById('ticker-track').innerHTML = doubled
+    .map(item => `<span class="ticker-item"><span>✦</span>${item}</span>`)
+    .join('');
+}
+
+function renderServices() {
+  document.getElementById('services-grid').innerHTML = services[currentLang].map(s => `
+    <div class="service-card">
+      <div class="service-tag">${s.tag}</div>
+      <div class="service-name">${s.name}</div>
+      <p class="service-desc">${s.desc}</p>
+      <div class="service-stack">${s.stack.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function renderProcess() {
+  document.getElementById('process-steps').innerHTML = steps[currentLang].map(s => `
+    <div class="step">
+      <div class="step-num">${s.num}</div>
+      <div class="step-content">
+        <div class="step-title">${s.title}</div>
+        <p class="step-desc">${s.desc}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStack() {
+  document.getElementById('stack-grid').innerHTML = stackItems.map(s => `
+    <div class="stack-item">
+      <div class="stack-icon">${s.icon}</div>
+      <div class="stack-name">${s.name}</div>
+      <div class="stack-role">${currentLang === 'zh' ? s.role_zh : s.role_en}</div>
+    </div>
+  `).join('');
+}
+
+function renderPricing() {
+  document.getElementById('pricing-grid').innerHTML = pricing[currentLang].map(p => `
+    <div class="pricing-card${p.badge ? ' featured' : ''}">
+      ${p.badge ? `<div class="pricing-badge">${p.badge}</div>` : ''}
+      <div class="pricing-tier">${p.tier}</div>
+      <div class="pricing-amount">${p.amount}</div>
+      <div class="pricing-unit">${p.unit}</div>
+      <ul class="pricing-features">
+        ${p.features.map(f => `<li>${f}</li>`).join('')}
+      </ul>
+      <a href="${p.href}" class="${p.btnClass}">${p.btnText}</a>
+    </div>
+  `).join('');
+}
+
+function renderFormSelects() {
+  const opts = formOptions[currentLang];
+  document.getElementById('service-select').innerHTML = opts.service.map((o,i) => `<option value="${i===0?'':i}">${o}</option>`).join('');
+  document.getElementById('budget-select').innerHTML = opts.budget.map((o,i) => `<option value="${i===0?'':i}">${o}</option>`).join('');
+}
+
+// ── LANG TOGGLE ───────────────────────────────────────────
+document.getElementById('langToggle').addEventListener('click', function(e) {
+  const opt = e.target.closest('.lang-opt');
+  if (!opt) return;
+  const lang = opt.getAttribute('data-lang');
+  if (!lang || lang === currentLang) return;
+  currentLang = lang;
+  document.querySelectorAll('.lang-opt').forEach(el => el.classList.remove('active'));
+  opt.classList.add('active');
+  renderAll();
+});
+
+// ── TERMINAL ANIMATION ────────────────────────────────────
+const termLines = [
+  { type:'cmd', text:'xmlab run --target arbitrum-dao --workflow governance-monitor' },
+  { type:'out', text:'  ✓ Connected to Snapshot GraphQL', delay:600 },
+  { type:'out', text:'  ✓ 3 active proposals detected', delay:1100 },
+  { type:'out', text:'  ✓ AI summaries generated', delay:1600 },
+  { type:'out', text:'  ✓ Alerts dispatched → Telegram, Discord', delay:2100 },
+  { type:'amber', text:'  Pipeline complete. Next run in 60m.', delay:2800 },
+];
+const cmdEl = document.getElementById('line1');
+const outEl = document.getElementById('output-lines');
+const cmdText = termLines[0].text;
+let cmdIdx = 0;
+function typeCmd() {
+  if (cmdIdx < cmdText.length) { cmdEl.textContent += cmdText[cmdIdx++]; setTimeout(typeCmd, 28); }
+  else { showOutputLines(); }
+}
+function showOutputLines() {
+  termLines.slice(1).forEach((line, i) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.innerHTML = line.type === 'amber' ? `<span class="t-amber">${line.text}</span>` : `<span class="t-out">${line.text}</span>`;
+      outEl.appendChild(div);
+      if (i === termLines.length - 2) {
+        setTimeout(() => {
+          const cur = document.createElement('div');
+          cur.innerHTML = `<span class="t-prompt">$ </span><span class="t-cursor"></span>`;
+          outEl.appendChild(cur);
+        }, 400);
+      }
+    }, line.delay);
+  });
+}
+setTimeout(typeCmd, 600);
+
+// ── FORM ──────────────────────────────────────────────────
+function handleSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = t('form.sent');
+  btn.style.background = '#3DD68C';
+  btn.style.color = '#0D0F12';
+  setTimeout(() => {
+    btn.textContent = t('form.submit');
+    btn.style.background = '';
+    btn.style.color = '';
+  }, 3000);
+}
+
+// ── INIT ──────────────────────────────────────────────────
+renderAll();
+</script>
+</body>
+</html>
